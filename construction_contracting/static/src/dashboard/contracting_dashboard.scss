@@ -1,0 +1,98 @@
+.o_contracting_dashboard {
+    background-color: $o-webclient-background-color;
+    min-height: 100%;
+    overflow: auto;
+
+    .o_cc_kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 1rem;
+    }
+
+    .o_cc_kpi, .o_cc_card {
+        background-color: $o-view-background-color;
+        border: 1px solid $border-color;
+        border-radius: 0.75rem;
+        padding: 1rem 1.25rem;
+    }
+
+    .o_cc_kpi {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        cursor: pointer;
+        transition: box-shadow 0.15s ease-in-out;
+        border-inline-start: 4px solid $o-action;
+
+        &:hover {
+            box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.08);
+        }
+    }
+
+    .o_cc_kpi_label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: $text-muted;
+    }
+
+    .o_cc_kpi_value {
+        font-size: 1.6rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .o_cc_kpi_sub {
+        font-size: 0.8rem;
+        color: $text-muted;
+    }
+
+    .o_cc_card_title {
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+    }
+
+    .o_cc_row {
+        cursor: pointer;
+    }
+
+    .o_cc_bar {
+        height: 8px;
+        border-radius: 4px;
+        background-color: $gray-200;
+        overflow: hidden;
+
+        &.o_cc_bar_thin {
+            height: 4px;
+        }
+    }
+
+    .o_cc_bar_fill {
+        height: 100%;
+        border-radius: 4px;
+    }
+
+    .o_cc_cost_material { background-color: #2f6fb3; }
+    .o_cc_cost_labor { background-color: #e08a1e; }
+    .o_cc_cost_equipment { background-color: #6b8e23; }
+    .o_cc_cost_subcontract { background-color: #8e44ad; }
+    .o_cc_cost_overhead { background-color: #7f8c8d; }
+
+    .o_cc_pending {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid $border-color;
+        color: inherit;
+        text-decoration: none;
+
+        &:last-child {
+            border-bottom: 0;
+        }
+
+        &:hover {
+            color: $o-action;
+        }
+    }
+}

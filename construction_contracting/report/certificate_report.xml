@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_certificate_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=lang)"/>
+            <div class="page o_contracting_certificate">
+                <h3 class="text-center mb-1">
+                    <t t-if="o._name == 'contracting.progress.invoice'">Interim Payment Certificate</t>
+                    <t t-else="">Subcontractor Payment Certificate</t>
+                    No. <span t-field="o.number"/>
+                </h3>
+                <p class="text-center text-muted mb-3"><span t-field="o.name"/></p>
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><td><strong>Project:</strong></td>
+                                <td><span t-out="o.project_id.display_name"/></td></tr>
+                            <tr t-if="o._name == 'contracting.subcontract.bill'">
+                                <td><strong>Subcontract:</strong></td>
+                                <td><span t-out="o.subcontract_id.name"/> - <span t-out="o.subcontract_id.title"/></td></tr>
+                            <tr><td><strong t-if="o._name == 'contracting.progress.invoice'">Project Owner:</strong>
+                                    <strong t-else="">Subcontractor:</strong></td>
+                                <td><span t-field="o.partner_id"/></td></tr>
+                            <tr t-if="o.project_id.contract_ref"><td><strong>Contract No.:</strong></td>
+                                <td><span t-field="o.project_id.contract_ref"/></td></tr>
+                        </table>
+                    </div>
+                    <div class="col-6">
+                        <table class="table table-sm table-borderless mb-0">
+                            <tr><td><strong>Date:</strong></td><td><span t-field="o.date"/></td></tr>
+                            <tr t-if="o.period_from or o.period_to"><td><strong>Period:</strong></td>
+                                <td><span t-field="o.period_from"/> - <span t-field="o.period_to"/></td></tr>
+                            <tr><td><strong>Status:</strong></td><td><span t-field="o.state"/></td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <table class="table table-sm table-bordered o_main_table" style="font-size: 11px;">
+                    <thead class="table-light">
+                        <tr>
+                            <th rowspan="2">#</th>
+                            <th rowspan="2">Description</th>
+                            <th rowspan="2" class="text-center">Unit</th>
+                            <th rowspan="2" class="text-end">Contract Qty</th>
+                            <th rowspan="2" class="text-end">Rate</th>
+                            <th colspan="3" class="text-center">Quantities</th>
+                            <th rowspan="2" class="text-end">%</th>
+                            <th colspan="3" class="text-center">Amounts</th>
+                        </tr>
+                        <tr>
+                            <th class="text-end">Previous</th>
+                            <th class="text-end">Current</th>
+                            <th class="text-end">Cumulative</th>
+                            <th class="text-end">Previous</th>
+                            <th class="text-end">Current</th>
+                            <th class="text-end">Cumulative</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="o.line_ids" t-as="line">
+                            <tr t-if="line.cumulative_qty or line.contract_qty">
+                                <td><span t-out="line_index + 1"/></td>
+                                <td><span t-field="line.name"/></td>
+                                <td class="text-center"><span t-field="line.uom_id"/></td>
+                                <td class="text-end"><span t-field="line.contract_qty"/></td>
+                                <td class="text-end"><span t-field="line.unit_price" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><span t-field="line.previous_qty"/></td>
+                                <td class="text-end"><span t-field="line.current_qty"/></td>
+                                <td class="text-end"><span t-field="line.cumulative_qty"/></td>
+                                <td class="text-end"><span t-out="'%.1f' % line.cumulative_percent"/></td>
+                                <td class="text-end"><span t-field="line.previous_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><span t-field="line.current_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                <td class="text-end"><span t-field="line.cumulative_amount" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+
+                <div class="row justify-content-end">
+                    <div class="col-6">
+                        <table class="table table-sm">
+                            <tr><td>Total work executed to date</td>
+                                <td class="text-end"><span t-field="o.gross_cumulative"/></td></tr>
+                            <tr><td>Less: previously certified</td>
+                                <td class="text-end">(<span t-field="o.gross_previous"/>)</td></tr>
+                            <tr class="fw-bold"><td>Work executed this period</td>
+                                <td class="text-end"><span t-field="o.gross_current"/></td></tr>
+                            <tr t-if="o.retention_amount"><td>Less: retention (<span t-out="o.retention_percent"/>%)</td>
+                                <td class="text-end">(<span t-field="o.retention_amount"/>)</td></tr>
+                            <tr t-if="o.advance_recovery"><td>Less: advance payment recovery</td>
+                                <td class="text-end">(<span t-field="o.advance_recovery"/>)</td></tr>
+                            <tr t-if="o.other_deduction"><td>Less: <span t-out="o.other_deduction_note or 'other deductions'"/></td>
+                                <td class="text-end">(<span t-field="o.other_deduction"/>)</td></tr>
+                            <tr class="border-top border-dark fw-bold fs-6"><td>Net amount due (before tax)</td>
+                                <td class="text-end"><span t-field="o.net_amount"/></td></tr>
+                        </table>
+                    </div>
+                </div>
+                <div t-if="o.notes" class="mt-2"><strong>Notes:</strong><div t-field="o.notes"/></div>
+
+                <div class="row mt-5 text-center" style="page-break-inside: avoid;">
+                    <div class="col-4">
+                        <p class="mb-5"><strong>Prepared by (Quantity Surveyor)</strong></p>
+                        <p>............................</p>
+                    </div>
+                    <div class="col-4">
+                        <p class="mb-5"><strong t-if="o._name == 'contracting.progress.invoice'">Consultant / Engineer</strong>
+                            <strong t-else="">Project Manager</strong></p>
+                        <p>............................</p>
+                    </div>
+                    <div class="col-4">
+                        <p class="mb-5"><strong t-if="o._name == 'contracting.progress.invoice'">Project Owner</strong>
+                            <strong t-else="">Subcontractor</strong></p>
+                        <p>............................</p>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_certificate">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="lang" t-value="o.partner_id.lang or o.env.lang"/>
+                <t t-call="construction_contracting.report_certificate_document" t-lang="lang"/>
+            </t>
+        </t>
+    </template>
+
+    <record id="paperformat_contracting_landscape" model="report.paperformat">
+        <field name="name">Contracting A4 Landscape</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">35</field>
+        <field name="margin_bottom">20</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_spacing">30</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_progress_invoice" model="ir.actions.report">
+        <field name="name">Payment Certificate</field>
+        <field name="model">contracting.progress.invoice</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">construction_contracting.report_certificate</field>
+        <field name="report_file">construction_contracting.report_certificate</field>
+        <field name="print_report_name">'Certificate - %s' % object.name.replace('/', '-')</field>
+        <field name="paperformat_id" ref="paperformat_contracting_landscape"/>
+        <field name="binding_model_id" ref="model_contracting_progress_invoice"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_subcontract_bill" model="ir.actions.report">
+        <field name="name">Payment Certificate</field>
+        <field name="model">contracting.subcontract.bill</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">construction_contracting.report_certificate</field>
+        <field name="report_file">construction_contracting.report_certificate</field>
+        <field name="print_report_name">'Certificate - %s' % object.name.replace('/', '-')</field>
+        <field name="paperformat_id" ref="paperformat_contracting_landscape"/>
+        <field name="binding_model_id" ref="model_contracting_subcontract_bill"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

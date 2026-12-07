@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="contracting_boq_line_view_search" model="ir.ui.view">
+        <field name="name">contracting.boq.line.search</field>
+        <field name="model">contracting.boq.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="project_id"/>
+                <field name="product_id"/>
+                <filter name="not_started" string="Not Started" domain="[('executed_qty', '=', 0)]"/>
+                <filter name="in_progress" string="In Progress"
+                        domain="[('executed_qty', '&gt;', 0), ('executed_percent', '&lt;', 100)]"/>
+                <filter name="completed" string="Completed" domain="[('executed_percent', '&gt;=', 100)]"/>
+                <separator/>
+                <filter name="from_variation" string="From Variations" domain="[('variation_id', '!=', False)]"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_cost_type" string="Cost Type" context="{'group_by': 'cost_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="contracting_boq_line_view_list" model="ir.ui.view">
+        <field name="name">contracting.boq.line.list</field>
+        <field name="model">contracting.boq.line</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0">
+                <field name="project_id" readonly="1"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="cost_type"/>
+                <field name="uom_id"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="quantity"/>
+                <field name="unit_price"/>
+                <field name="amount" sum="Total"/>
+                <field name="estimated_cost" sum="Estimated Cost" optional="show"/>
+                <field name="executed_qty"/>
+                <field name="remaining_qty" optional="show"/>
+                <field name="executed_amount" sum="Certified" optional="show"/>
+                <field name="executed_percent" widget="progressbar"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="contracting_boq_line_view_pivot" model="ir.ui.view">
+        <field name="name">contracting.boq.line.pivot</field>
+        <field name="model">contracting.boq.line</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="project_id" type="row"/>
+                <field name="cost_type" type="col"/>
+                <field name="amount" type="measure"/>
+                <field name="estimated_cost" type="measure"/>
+                <field name="executed_amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="contracting_boq_line_view_graph" model="ir.ui.view">
+        <field name="name">contracting.boq.line.graph</field>
+        <field name="model">contracting.boq.line</field>
+        <field name="arch" type="xml">
+            <graph type="pie">
+                <field name="cost_type"/>
+                <field name="estimated_cost" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_contracting_boq_line" model="ir.actions.act_window">
+        <field name="name">BOQ Items</field>
+        <field name="res_model">contracting.boq.line</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="domain">[('display_type', '=', False)]</field>
+        <field name="context">{'search_default_group_project': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No BOQ items yet</p>
+            <p>BOQ items are entered on the Bill of Quantities tab of each project.</p>
+        </field>
+    </record>
+</odoo>

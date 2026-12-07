@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="construction_contracting.Dashboard">
+        <Layout display="{ controlPanel: {} }">
+            <t t-set-slot="layout-buttons">
+                <button class="btn btn-secondary" t-on-click="() => this.load()" title="Refresh">
+                    <i class="fa fa-refresh"/>
+                </button>
+            </t>
+            <div class="o_contracting_dashboard p-3">
+                <t t-if="state.loading and !state.data">
+                    <div class="text-center text-muted p-5"><i class="fa fa-spinner fa-spin fa-2x"/></div>
+                </t>
+                <t t-elif="state.data">
+                    <t t-set="k" t-value="state.data.kpis"/>
+                    <div class="o_cc_kpis">
+                        <div class="o_cc_kpi" t-on-click="() => this.openAction('construction_contracting.action_contracting_project')">
+                            <span class="o_cc_kpi_label">Active Projects</span>
+                            <span class="o_cc_kpi_value" t-esc="k.active_projects"/>
+                            <span class="o_cc_kpi_sub text-danger" t-if="k.delayed_projects">
+                                <t t-esc="k.delayed_projects"/> delayed
+                            </span>
+                        </div>
+                        <div class="o_cc_kpi">
+                            <span class="o_cc_kpi_label">Contract Value (active)</span>
+                            <span class="o_cc_kpi_value" t-esc="money(k.contract_value)"/>
+                            <span class="o_cc_kpi_sub">Certified: <t t-esc="money(k.certified)"/></span>
+                        </div>
+                        <div class="o_cc_kpi">
+                            <span class="o_cc_kpi_label">Invoiced</span>
+                            <span class="o_cc_kpi_value" t-esc="money(k.invoiced)"/>
+                            <span class="o_cc_kpi_sub">Collected <t t-esc="pct(collectionRate)"/></span>
+                        </div>
+                        <div class="o_cc_kpi">
+                            <span class="o_cc_kpi_label">Collected</span>
+                            <span class="o_cc_kpi_value" t-esc="money(k.collected)"/>
+                            <span class="o_cc_kpi_sub">Retention held: <t t-esc="money(k.retention_held)"/></span>
+                        </div>
+                        <div class="o_cc_kpi" t-on-click="() => this.openAction('construction_contracting.action_contracting_cost_report')">
+                            <span class="o_cc_kpi_label">Actual Cost (active)</span>
+                            <span class="o_cc_kpi_value" t-esc="money(k.actual_cost)"/>
+                            <span t-attf-class="o_cc_kpi_sub #{k.certified - k.actual_cost &lt; 0 ? 'text-danger' : 'text-success'}">
+                                Margin: <t t-esc="money(k.certified - k.actual_cost)"/>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mt-1">
+                        <div class="col-lg-8">
+                            <div class="o_cc_card">
+                                <h5 class="o_cc_card_title">Projects</h5>
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Project</th>
+                                                <th class="text-end">Contract</th>
+                                                <th style="width: 22%">Progress / Time</th>
+                                                <th class="text-end">Budget Used</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="state.data.projects" t-as="p" t-key="p.id"
+                                                class="o_cc_row" t-on-click="() => this.openProject(p.id)">
+                                                <td>
+                                                    <div class="fw-bold" t-esc="p.name"/>
+                                                    <div class="small text-muted"><t t-esc="p.partner"/> · <t t-esc="p.stage"/></div>
+                                                </td>
+                                                <td class="text-end text-nowrap" t-esc="money(p.revised_amount)"/>
+                                                <td>
+                                                    <div class="o_cc_bar" t-att-title="pct(p.progress)">
+                                                        <div class="o_cc_bar_fill bg-primary" t-attf-style="width: {{ Math.min(p.progress, 100) }}%"/>
+                                                    </div>
+                                                    <div class="o_cc_bar o_cc_bar_thin mt-1" t-att-title="pct(p.time_progress)">
+                                                        <div class="o_cc_bar_fill bg-secondary" t-attf-style="width: {{ Math.min(p.time_progress, 100) }}%"/>
+                                                    </div>
+                                                    <div class="small text-muted"><t t-esc="pct(p.progress)"/> / <t t-esc="pct(p.time_progress)"/></div>
+                                                </td>
+                                                <td t-attf-class="text-end #{p.budget_consumed &gt; 100 ? 'text-danger fw-bold' : ''}" t-esc="pct(p.budget_consumed)"/>
+                                                <td>
+                                                    <span t-attf-class="badge rounded-pill #{p.status == 'delayed' ? 'text-bg-danger' : p.status == 'at_risk' ? 'text-bg-warning' : 'text-bg-success'}"
+                                                          t-esc="statusLabel(p.status)"/>
+                                                </td>
+                                            </tr>
+                                            <tr t-if="!state.data.projects.length">
+                                                <td colspan="5" class="text-center text-muted p-4">No active projects yet.</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="o_cc_card mb-3">
+                                <h5 class="o_cc_card_title">Waiting for Approval</h5>
+                                <t t-set="pd" t-value="state.data.pending"/>
+                                <a class="o_cc_pending" href="#" t-on-click.prevent="() => this.openPending('contracting.progress.invoice', 'Progress Invoices')">
+                                    <span><i class="fa fa-file-text-o me-2"/>Progress invoices</span>
+                                    <span class="badge text-bg-primary" t-esc="pd.certificates"/>
+                                </a>
+                                <a class="o_cc_pending" href="#" t-on-click.prevent="() => this.openPending('contracting.variation.order', 'Variation Orders')">
+                                    <span><i class="fa fa-exchange me-2"/>Variation orders</span>
+                                    <span class="badge text-bg-primary" t-esc="pd.variations"/>
+                                </a>
+                                <a class="o_cc_pending" href="#" t-on-click.prevent="() => this.openPending('contracting.subcontract.bill', 'Subcontractor Bills')">
+                                    <span><i class="fa fa-handshake-o me-2"/>Subcontractor bills</span>
+                                    <span class="badge text-bg-primary" t-esc="pd.subcontract_bills"/>
+                                </a>
+                                <a class="o_cc_pending" href="#" t-on-click.prevent="() => this.openPending('contracting.material.request', 'Material Requests')">
+                                    <span><i class="fa fa-cubes me-2"/>Material requests</span>
+                                    <span class="badge text-bg-primary" t-esc="pd.material_requests"/>
+                                </a>
+                            </div>
+                            <div class="o_cc_card">
+                                <h5 class="o_cc_card_title">Cost Breakdown</h5>
+                                <div t-foreach="state.data.costs" t-as="c" t-key="c.key" class="mb-2">
+                                    <div class="d-flex justify-content-between small">
+                                        <span t-esc="c.label"/>
+                                        <span class="fw-bold" t-esc="money(c.amount)"/>
+                                    </div>
+                                    <div class="o_cc_bar">
+                                        <div t-attf-class="o_cc_bar_fill o_cc_cost_{{ c.key }}" t-attf-style="width: {{ c.amount / maxCost * 100 }}%"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </Layout>
+    </t>
+</templates>

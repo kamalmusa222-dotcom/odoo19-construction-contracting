@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_contracting" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.contracting</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="40"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Contracting" string="Contracting" name="construction_contracting"
+                     groups="construction_contracting.group_contracting_manager">
+                    <block title="Certificates" name="contracting_certificates">
+                        <setting id="contracting_retention" company_dependent="1"
+                                 string="Default Retention"
+                                 help="Retention percentage proposed on new projects and subcontracts">
+                            <field name="contracting_retention_percent" class="o_light_label"/> %
+                        </setting>
+                        <setting id="contracting_revenue" company_dependent="1" string="Revenue &amp; Cost Accounts"
+                                 help="Accounts used on progress invoices and subcontractor bills (empty: journal default)">
+                            <div class="content-group">
+                                <div class="row mt8">
+                                    <label for="contracting_income_account_id" class="col-lg-5 o_light_label"/>
+                                    <field name="contracting_income_account_id"/>
+                                </div>
+                                <div class="row">
+                                    <label for="contracting_subcontract_account_id" class="col-lg-5 o_light_label"/>
+                                    <field name="contracting_subcontract_account_id"/>
+                                </div>
+                            </div>
+                        </setting>
+                        <setting id="contracting_retention_accounts" company_dependent="1" string="Retention Accounts"
+                                 help="Balance-sheet accounts holding retention (not receivable/payable type)">
+                            <div class="content-group">
+                                <div class="row mt8">
+                                    <label for="contracting_retention_receivable_account_id" class="col-lg-5 o_light_label"/>
+                                    <field name="contracting_retention_receivable_account_id"/>
+                                </div>
+                                <div class="row">
+                                    <label for="contracting_retention_payable_account_id" class="col-lg-5 o_light_label"/>
+                                    <field name="contracting_retention_payable_account_id"/>
+                                </div>
+                            </div>
+                        </setting>
+                        <setting id="contracting_advance_accounts" company_dependent="1" string="Advance Payment Accounts"
+                                 help="Balance-sheet accounts for advances received from owners and paid to subcontractors">
+                            <div class="content-group">
+                                <div class="row mt8">
+                                    <label for="contracting_advance_received_account_id" class="col-lg-5 o_light_label"/>
+                                    <field name="contracting_advance_received_account_id"/>
+                                </div>
+                                <div class="row">
+                                    <label for="contracting_advance_paid_account_id" class="col-lg-5 o_light_label"/>
+                                    <field name="contracting_advance_paid_account_id"/>
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_contracting_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'construction_contracting', 'bin_size': False}</field>
+    </record>
+</odoo>

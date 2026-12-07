@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_contracting_dashboard" model="ir.actions.client">
+        <field name="name">Contracting Dashboard</field>
+        <field name="tag">construction_contracting.dashboard</field>
+    </record>
+
+    <menuitem id="menu_contracting_root" name="Contracting" sequence="45"
+              web_icon="construction_contracting,static/description/icon.png"
+              groups="group_contracting_site"/>
+
+    <menuitem id="menu_contracting_dashboard" name="Dashboard" parent="menu_contracting_root"
+              action="action_contracting_dashboard" sequence="1" groups="group_contracting_user"/>
+
+    <menuitem id="menu_contracting_projects" name="Projects" parent="menu_contracting_root" sequence="10"/>
+    <menuitem id="menu_contracting_project" name="Projects" parent="menu_contracting_projects"
+              action="action_contracting_project" sequence="1"/>
+    <menuitem id="menu_contracting_boq" name="BOQ Items" parent="menu_contracting_projects"
+              action="action_contracting_boq_line" sequence="5" groups="group_contracting_user"/>
+    <menuitem id="menu_contracting_variation" name="Variation Orders" parent="menu_contracting_projects"
+              action="action_contracting_variation_order" sequence="10" groups="group_contracting_user"/>
+
+    <menuitem id="menu_contracting_billing" name="Billing" parent="menu_contracting_root" sequence="20"
+              groups="group_contracting_user"/>
+    <menuitem id="menu_contracting_progress_invoice" name="Owner Progress Invoices" parent="menu_contracting_billing"
+              action="action_contracting_progress_invoice" sequence="1"/>
+    <menuitem id="menu_contracting_subcontract" name="Subcontracts" parent="menu_contracting_billing"
+              action="action_contracting_subcontract" sequence="10"/>
+    <menuitem id="menu_contracting_subcontract_bill" name="Subcontractor Bills" parent="menu_contracting_billing"
+              action="action_contracting_subcontract_bill" sequence="15"/>
+
+    <menuitem id="menu_contracting_site" name="Site" parent="menu_contracting_root" sequence="30"/>
+    <menuitem id="menu_contracting_daily_report" name="Daily Site Reports" parent="menu_contracting_site"
+              action="action_contracting_daily_report" sequence="1"/>
+    <menuitem id="menu_contracting_material_request" name="Material Requests" parent="menu_contracting_site"
+              action="action_contracting_material_request" sequence="5"/>
+    <menuitem id="menu_contracting_equipment" name="Equipment" parent="menu_contracting_site"
+              action="action_contracting_equipment" sequence="10"/>
+
+    <menuitem id="menu_contracting_reporting" name="Reporting" parent="menu_contracting_root" sequence="40"
+              groups="group_contracting_user"/>
+    <menuitem id="menu_contracting_cost_report" name="Budget vs Actual" parent="menu_contracting_reporting"
+              action="action_contracting_cost_report" sequence="1"/>
+    <menuitem id="menu_contracting_cost_lines" name="Cost Lines" parent="menu_contracting_reporting"
+              action="action_contracting_analytic_lines" sequence="5"/>
+    <menuitem id="menu_contracting_project_analysis" name="Projects Analysis" parent="menu_contracting_reporting"
+              action="action_contracting_project" sequence="10"/>
+
+    <menuitem id="menu_contracting_config" name="Configuration" parent="menu_contracting_root" sequence="90"
+              groups="group_contracting_manager"/>
+    <menuitem id="menu_contracting_settings" name="Settings" parent="menu_contracting_config"
+              action="action_contracting_settings" sequence="1" groups="base.group_system"/>
+    <menuitem id="menu_contracting_stage" name="Project Stages" parent="menu_contracting_config"
+              action="action_contracting_project_stage" sequence="10"/>
+    <menuitem id="menu_contracting_tag" name="Project Tags" parent="menu_contracting_config"
+              action="action_contracting_project_tag" sequence="15"/>
+    <menuitem id="menu_contracting_trade" name="Labour Trades" parent="menu_contracting_config"
+              action="action_contracting_labor_trade" sequence="20"/>
+</odoo>

@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_project_summary_document">
+        <t t-call="web.external_layout">
+            <t t-set="p" t-value="p.with_context(lang=lang)"/>
+            <div class="page">
+                <h3><span t-out="p.display_name"/></h3>
+                <p class="text-muted">
+                    <span t-field="p.partner_id"/> · <span t-field="p.stage_id"/> ·
+                    <span t-field="p.date_start"/> → <span t-field="p.date_end"/>
+                </p>
+                <div class="row mb-3">
+                    <div class="col-4">
+                        <table class="table table-sm">
+                            <tr><th colspan="2">Contract</th></tr>
+                            <tr><td>Original value</td><td class="text-end"><span t-field="p.contract_amount"/></td></tr>
+                            <tr><td>Approved variations</td><td class="text-end"><span t-field="p.variation_amount"/></td></tr>
+                            <tr class="fw-bold"><td>Revised value</td><td class="text-end"><span t-field="p.revised_amount"/></td></tr>
+                            <tr><td>BOQ value</td><td class="text-end"><span t-field="p.boq_amount"/></td></tr>
+                        </table>
+                    </div>
+                    <div class="col-4">
+                        <table class="table table-sm">
+                            <tr><th colspan="2">Billing</th></tr>
+                            <tr><td>Certified work</td><td class="text-end"><span t-field="p.certified_amount"/></td></tr>
+                            <tr><td>Invoiced</td><td class="text-end"><span t-field="p.invoiced_amount"/></td></tr>
+                            <tr><td>Collected</td><td class="text-end"><span t-field="p.collected_amount"/></td></tr>
+                            <tr><td>Retention held</td><td class="text-end"><span t-field="p.retention_held"/></td></tr>
+                        </table>
+                    </div>
+                    <div class="col-4">
+                        <table class="table table-sm">
+                            <tr><th colspan="2">Progress</th></tr>
+                            <tr><td>Physical progress</td><td class="text-end"><span t-out="'%.1f' % p.progress"/> %</td></tr>
+                            <tr><td>Time elapsed</td><td class="text-end"><span t-out="'%.1f' % p.time_progress"/> %</td></tr>
+                            <tr><td>Schedule</td><td class="text-end"><span t-field="p.schedule_status"/></td></tr>
+                            <tr><td>Budget consumed</td><td class="text-end"><span t-out="'%.1f' % p.budget_consumed"/> %</td></tr>
+                        </table>
+                    </div>
+                </div>
+
+                <h5>Job Costing</h5>
+                <t t-set="rows" t-value="env['contracting.cost.report'].search([('project_id', '=', p.id)])"/>
+                <table class="table table-sm table-bordered">
+                    <thead class="table-light">
+                        <tr><th>Cost Type</th><th class="text-end">Budget</th><th class="text-end">Actual</th>
+                            <th class="text-end">Variance</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="rows" t-as="r">
+                            <td><span t-field="r.cost_type"/></td>
+                            <td class="text-end"><span t-field="r.budget"/></td>
+                            <td class="text-end"><span t-field="r.actual"/></td>
+                            <td t-attf-class="text-end #{'text-danger' if r.variance &lt; 0 else ''}"><span t-field="r.variance"/></td>
+                        </tr>
+                        <tr class="fw-bold">
+                            <td>Total</td>
+                            <td class="text-end"><span t-field="p.estimated_cost"/></td>
+                            <td class="text-end"><span t-field="p.actual_cost"/></td>
+                            <td class="text-end"><span t-out="p.estimated_cost - p.actual_cost"
+                                                       t-options="{'widget': 'monetary', 'display_currency': p.currency_id}"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p><strong>Gross profit on certified work: </strong><span t-field="p.profit_amount"/></p>
+
+                <h5 t-if="p.progress_invoice_ids">Progress Invoices</h5>
+                <table t-if="p.progress_invoice_ids" class="table table-sm table-bordered">
+                    <thead class="table-light">
+                        <tr><th>No.</th><th>Reference</th><th>Date</th><th class="text-end">Work This Period</th>
+                            <th class="text-end">Retention</th><th class="text-end">Net</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="p.progress_invoice_ids.filtered(lambda c: c.state != 'cancel').sorted('number')" t-as="c">
+                            <td><span t-field="c.number"/></td>
+                            <td><span t-field="c.name"/></td>
+                            <td><span t-field="c.date"/></td>
+                            <td class="text-end"><span t-field="c.gross_current"/></td>
+                            <td class="text-end"><span t-field="c.retention_amount"/></td>
+                            <td class="text-end"><span t-field="c.net_amount"/></td>
+                            <td><span t-field="c.state"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_project_summary">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="p">
+                <t t-set="lang" t-value="p.env.lang"/>
+                <t t-call="construction_contracting.report_project_summary_document" t-lang="lang"/>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_project_summary" model="ir.actions.report">
+        <field name="name">Project Summary</field>
+        <field name="model">contracting.project</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">construction_contracting.report_project_summary</field>
+        <field name="report_file">construction_contracting.report_project_summary</field>
+        <field name="print_report_name">'Project Summary - %s' % object.code</field>
+        <field name="binding_model_id" ref="model_contracting_project"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_daily_document">
+        <t t-call="web.external_layout">
+            <t t-set="o" t-value="o.with_context(lang=lang)"/>
+            <div class="page">
+                <h3 class="text-center">Daily Site Report</h3>
+                <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Project:</strong> <span t-out="o.project_id.display_name"/><br/>
+                        <strong>Reference:</strong> <span t-field="o.name"/><br/>
+                        <strong>Prepared by:</strong> <span t-field="o.user_id"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Date:</strong> <span t-field="o.date"/><br/>
+                        <strong>Weather:</strong> <span t-field="o.weather"/>
+                        <t t-if="o.temperature"> · <span t-out="o.temperature"/> °C</t><br/>
+                        <strong>Workers:</strong> <span t-field="o.total_workers"/> ·
+                        <strong>Man-hours:</strong> <span t-field="o.total_man_hours"/>
+                    </div>
+                </div>
+                <p t-if="o.work_stopped" class="text-danger fw-bold">Work stopped on this day.</p>
+                <h5>Work Carried Out</h5>
+                <div t-field="o.work_done"/>
+                <h5 t-if="o.labor_line_ids" class="mt-3">Manpower</h5>
+                <table t-if="o.labor_line_ids" class="table table-sm table-bordered">
+                    <thead class="table-light"><tr><th>Trade</th><th>Employee</th><th class="text-end">Workers</th>
+                        <th class="text-end">Hours</th><th class="text-end">Overtime</th><th>Activity</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="o.labor_line_ids" t-as="l">
+                            <td><span t-field="l.trade_id"/></td><td><span t-field="l.employee_id"/></td>
+                            <td class="text-end"><span t-field="l.workers"/></td>
+                            <td class="text-end"><span t-field="l.hours"/></td>
+                            <td class="text-end"><span t-field="l.overtime_hours"/></td>
+                            <td><span t-field="l.note"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <h5 t-if="o.equipment_line_ids">Equipment</h5>
+                <table t-if="o.equipment_line_ids" class="table table-sm table-bordered">
+                    <thead class="table-light"><tr><th>Equipment</th><th>Operator</th><th class="text-end">Hours</th>
+                        <th class="text-end">Idle</th><th>Work Done</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="o.equipment_line_ids" t-as="e">
+                            <td><span t-field="e.equipment_id"/></td><td><span t-field="e.operator_id"/></td>
+                            <td class="text-end"><span t-field="e.hours"/></td>
+                            <td class="text-end"><span t-field="e.idle_hours"/></td>
+                            <td><span t-field="e.note"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <t t-if="o.issues"><h5>Issues &amp; Delays</h5><p t-field="o.issues"/></t>
+                <t t-if="o.safety_notes or o.incident_count"><h5>Safety</h5>
+                    <p>Incidents: <span t-field="o.incident_count"/></p><p t-field="o.safety_notes"/></t>
+                <t t-if="o.next_plan"><h5>Plan for Tomorrow</h5><div t-field="o.next_plan"/></t>
+                <div class="row mt-5 text-center">
+                    <div class="col-6"><p class="mb-5"><strong>Site Engineer</strong></p><p>......................</p></div>
+                    <div class="col-6"><p class="mb-5"><strong>Project Manager</strong></p><p>......................</p></div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_daily">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="lang" t-value="o.env.lang"/>
+                <t t-call="construction_contracting.report_daily_document" t-lang="lang"/>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_daily" model="ir.actions.report">
+        <field name="name">Daily Site Report</field>
+        <field name="model">contracting.daily.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">construction_contracting.report_daily</field>
+        <field name="report_file">construction_contracting.report_daily</field>
+        <field name="print_report_name">'Daily Report - %s' % object.name.replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_contracting_daily_report"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

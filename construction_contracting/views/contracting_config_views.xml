@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="contracting_project_stage_view_list" model="ir.ui.view">
+        <field name="name">contracting.project.stage.list</field>
+        <field name="model">contracting.project.stage</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="fold"/>
+                <field name="is_closed"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_contracting_project_stage" model="ir.actions.act_window">
+        <field name="name">Project Stages</field>
+        <field name="res_model">contracting.project.stage</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="contracting_project_tag_view_list" model="ir.ui.view">
+        <field name="name">contracting.project.tag.list</field>
+        <field name="model">contracting.project.tag</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="color" widget="color_picker"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_contracting_project_tag" model="ir.actions.act_window">
+        <field name="name">Project Tags</field>
+        <field name="res_model">contracting.project.tag</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="contracting_labor_trade_view_list" model="ir.ui.view">
+        <field name="name">contracting.labor.trade.list</field>
+        <field name="model">contracting.labor.trade</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="hourly_rate"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_contracting_labor_trade" model="ir.actions.act_window">
+        <field name="name">Labour Trades</field>
+        <field name="res_model">contracting.labor.trade</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <record id="hr_employee_view_form_contracting" model="ir.ui.view">
+        <field name="name">hr.employee.form.contracting</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='settings_group']" position="inside">
+                <group string="Construction Site" name="contracting">
+                    <field name="contracting_trade_id"/>
+                    <field name="contracting_hourly_rate"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_template_form_view_contracting" model="ir.ui.view">
+        <field name="name">product.template.form.contracting</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='purchase']" position="inside">
+                <group string="Construction" name="contracting">
+                    <field name="contracting_cost_type"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

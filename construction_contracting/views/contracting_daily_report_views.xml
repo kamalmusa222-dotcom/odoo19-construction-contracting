@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="contracting_daily_report_view_search" model="ir.ui.view">
+        <field name="name">contracting.daily.report.search</field>
+        <field name="model">contracting.daily.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="user_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="stopped" string="Work Stopped" domain="[('work_stopped', '=', True)]"/>
+                <filter name="incidents" string="With Incidents" domain="[('incident_count', '&gt;', 0)]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_date" string="Week" context="{'group_by': 'date:week'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="contracting_daily_report_view_list" model="ir.ui.view">
+        <field name="name">contracting.daily.report.list</field>
+        <field name="model">contracting.daily.report</field>
+        <field name="arch" type="xml">
+            <list sample="1" decoration-danger="incident_count &gt; 0">
+                <field name="date"/>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="weather" optional="show"/>
+                <field name="total_workers" sum="Total"/>
+                <field name="total_man_hours" sum="Total" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="labor_cost" sum="Total" optional="show"
+                       groups="construction_contracting.group_contracting_user"/>
+                <field name="equipment_cost" sum="Total" optional="show"
+                       groups="construction_contracting.group_contracting_user"/>
+                <field name="incident_count" optional="hide"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'confirmed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="contracting_daily_report_view_form" model="ir.ui.view">
+        <field name="name">contracting.daily.report.form</field>
+        <field name="model">contracting.daily.report</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_draft" type="object" string="Reset to Draft" invisible="state != 'confirmed'"
+                            groups="construction_contracting.group_contracting_user"/>
+                    <button name="action_print" type="object" string="Print"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Work Stopped" bg_color="text-bg-danger" invisible="not work_stopped"/>
+                    <div class="oe_title">
+                        <div class="text-muted"><field name="name" readonly="1"/></div>
+                        <h1><field name="project_id" readonly="state != 'draft'" placeholder="Project"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="user_id" readonly="state != 'draft'"/>
+                            <field name="work_stopped" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="weather" readonly="state != 'draft'"/>
+                            <field name="temperature" readonly="state != 'draft'"/>
+                            <field name="total_workers"/>
+                            <field name="total_man_hours"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Work Carried Out" name="work">
+                            <field name="work_done" readonly="state != 'draft'"
+                                   placeholder="Activities executed today, locations, quantities..."/>
+                            <separator string="Plan for Tomorrow"/>
+                            <field name="next_plan" readonly="state != 'draft'"/>
+                        </page>
+                        <page string="Manpower" name="labor">
+                            <field name="labor_line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="trade_id"/>
+                                    <field name="employee_id" optional="show"/>
+                                    <field name="partner_id" optional="hide"/>
+                                    <field name="workers" sum="Workers"/>
+                                    <field name="hours"/>
+                                    <field name="overtime_hours" optional="show"/>
+                                    <field name="hourly_rate" groups="construction_contracting.group_contracting_user"/>
+                                    <field name="cost" sum="Total" groups="construction_contracting.group_contracting_user"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Equipment" name="equipment">
+                            <field name="equipment_line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="equipment_id"/>
+                                    <field name="operator_id"/>
+                                    <field name="hours" sum="Hours"/>
+                                    <field name="idle_hours" optional="show"/>
+                                    <field name="hourly_cost" groups="construction_contracting.group_contracting_user"/>
+                                    <field name="cost" sum="Total" groups="construction_contracting.group_contracting_user"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Issues &amp; Safety" name="issues">
+                            <group>
+                                <field name="issues" readonly="state != 'draft'"/>
+                                <field name="incident_count" readonly="state != 'draft'"/>
+                                <field name="safety_notes" readonly="state != 'draft'"/>
+                                <field name="visitor_notes" readonly="state != 'draft'"/>
+                            </group>
+                        </page>
+                        <page string="Photos" name="photos">
+                            <field name="attachment_ids" widget="many2many_binary" readonly="state != 'draft'"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="contracting_daily_report_view_calendar" model="ir.ui.view">
+        <field name="name">contracting.daily.report.calendar</field>
+        <field name="model">contracting.daily.report</field>
+        <field name="arch" type="xml">
+            <calendar date_start="date" color="project_id" mode="month" quick_create="0">
+                <field name="project_id"/>
+                <field name="total_workers"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="action_contracting_daily_report" model="ir.actions.act_window">
+        <field name="name">Daily Site Reports</field>
+        <field name="res_model">contracting.daily.report</field>
+        <field name="view_mode">list,form,calendar</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Write today's site report</p>
+            <p>Record weather, manpower, equipment hours, work done, issues and photos. Confirming
+                the report charges labour and equipment costs to the project.</p>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="contracting_project_view_search" model="ir.ui.view">
+        <field name="name">contracting.project.search</field>
+        <field name="model">contracting.project</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
+                <field name="partner_id"/>
+                <field name="manager_id"/>
+                <field name="contract_ref"/>
+                <field name="city"/>
+                <field name="tag_ids"/>
+                <filter name="my_projects" string="My Projects" domain="[('manager_id', '=', uid)]"/>
+                <filter name="followed" string="Followed" domain="[('message_is_follower', '=', True)]"/>
+                <separator/>
+                <filter name="open" string="Open" domain="[('is_closed', '=', False)]"/>
+                <filter name="closed" string="Closed" domain="[('is_closed', '=', True)]"/>
+                <separator/>
+                <filter name="late" string="Past Completion Date"
+                        domain="[('date_end', '&lt;', context_today().strftime('%Y-%m-%d')), ('is_closed', '=', False)]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_stage" string="Stage" context="{'group_by': 'stage_id'}"/>
+                    <filter name="group_partner" string="Owner" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_manager" string="Project Manager" context="{'group_by': 'manager_id'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'project_type'}"/>
+                    <filter name="group_city" string="City" context="{'group_by': 'city'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="contracting_project_view_kanban" model="ir.ui.view">
+        <field name="name">contracting.project.kanban</field>
+        <field name="model">contracting.project</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage_id" class="o_contracting_project_kanban" sample="1"
+                    highlight_color="color">
+                <field name="color"/>
+                <field name="schedule_status"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="menu">
+                        <a role="menuitem" type="open" class="dropdown-item">Open</a>
+                        <a role="menuitem" type="edit" class="dropdown-item">Edit</a>
+                        <field name="color" widget="kanban_color_picker"/>
+                    </t>
+                    <t t-name="card">
+                        <div class="d-flex align-items-baseline">
+                            <field name="priority" widget="priority" class="me-1"/>
+                            <field name="name" class="fw-bold fs-5 text-truncate"/>
+                        </div>
+                        <div class="text-muted small">
+                            <field name="code"/> · <field name="partner_id"/>
+                        </div>
+                        <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                        <div class="mt-2" groups="construction_contracting.group_contracting_user">
+                            <span class="small text-muted">Contract: </span>
+                            <field name="revised_amount" widget="monetary" class="fw-bold"/>
+                        </div>
+                        <div class="mt-1">
+                            <field name="progress" widget="progressbar"/>
+                        </div>
+                        <footer class="pt-1">
+                            <div class="d-flex gap-2 align-items-center">
+                                <field name="activity_ids" widget="kanban_activity"/>
+                                <span t-if="record.schedule_status.raw_value == 'delayed'" class="badge text-bg-danger">Delayed</span>
+                                <span t-elif="record.schedule_status.raw_value == 'at_risk'" class="badge text-bg-warning">At Risk</span>
+                                <span t-elif="record.schedule_status.raw_value == 'done'" class="badge text-bg-success">Completed</span>
+                            </div>
+                            <field name="manager_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="contracting_project_view_list" model="ir.ui.view">
+        <field name="name">contracting.project.list</field>
+        <field name="model">contracting.project</field>
+        <field name="arch" type="xml">
+            <list sample="1" decoration-muted="is_closed" multi_edit="1">
+                <field name="sequence" widget="handle"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="manager_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="project_type" optional="hide"/>
+                <field name="city" optional="hide"/>
+                <field name="date_start" optional="show"/>
+                <field name="date_end" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="revised_amount" sum="Total" groups="construction_contracting.group_contracting_user"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="schedule_status" widget="badge"
+                       decoration-success="schedule_status in ('on_track', 'done')"
+                       decoration-warning="schedule_status == 'at_risk'"
+                       decoration-danger="schedule_status == 'delayed'"/>
+                <field name="stage_id"/>
+                <field name="is_closed" column_invisible="1"/>
+                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="contracting_project_view_form" model="ir.ui.view">
+        <field name="name">contracting.project.form</field>
+        <field name="model">contracting.project</field>
+        <field name="arch" type="xml">
+            <form string="Project">
+                <header>
+                    <button name="action_create_advance_invoice" type="object" string="Advance Invoice"
+                            invisible="advance_move_id or not advance_amount"
+                            groups="construction_contracting.group_contracting_manager"/>
+                    <button name="action_release_retention" type="object" string="Release Retention"
+                            invisible="retention_move_id or not retention_held"
+                            groups="construction_contracting.group_contracting_manager"
+                            confirm="Invoice the owner for all retention held on this project?"/>
+                    <button name="action_print_summary" type="object" string="Print Summary"
+                            groups="construction_contracting.group_contracting_user"/>
+                    <field name="stage_id" widget="statusbar" options="{'clickable': '1', 'fold_field': 'fold'}"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_boq" type="object" class="oe_stat_button" icon="fa-list-ol">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">BOQ</span>
+                            </div>
+                        </button>
+                        <button name="action_view_progress_invoices" type="object" class="oe_stat_button"
+                                icon="fa-file-text-o" groups="construction_contracting.group_contracting_user">
+                            <field name="progress_invoice_count" widget="statinfo" string="Progress Invoices"/>
+                        </button>
+                        <button name="action_view_variations" type="object" class="oe_stat_button"
+                                icon="fa-exchange" groups="construction_contracting.group_contracting_user">
+                            <field name="variation_count" widget="statinfo" string="Variations"/>
+                        </button>
+                        <button name="action_view_subcontracts" type="object" class="oe_stat_button"
+                                icon="fa-handshake-o" groups="construction_contracting.group_contracting_user">
+                            <field name="subcontract_count" widget="statinfo" string="Subcontracts"/>
+                        </button>
+                        <button name="action_view_material_requests" type="object" class="oe_stat_button"
+                                icon="fa-cubes">
+                            <field name="material_request_count" widget="statinfo" string="Material Requests"/>
+                        </button>
+                        <button name="action_view_daily_reports" type="object" class="oe_stat_button"
+                                icon="fa-calendar-check-o">
+                            <field name="daily_report_count" widget="statinfo" string="Daily Reports"/>
+                        </button>
+                        <button name="action_view_purchases" type="object" class="oe_stat_button"
+                                icon="fa-shopping-cart" invisible="not purchase_count"
+                                groups="purchase.group_purchase_user">
+                            <field name="purchase_count" widget="statinfo" string="Purchases"/>
+                        </button>
+                        <button name="action_view_pickings" type="object" class="oe_stat_button"
+                                icon="fa-truck" invisible="not picking_count"
+                                groups="stock.group_stock_user">
+                            <field name="picking_count" widget="statinfo" string="Transfers"/>
+                        </button>
+                        <button name="action_view_moves" type="object" class="oe_stat_button"
+                                icon="fa-pencil-square-o" invisible="not move_count"
+                                groups="account.group_account_invoice">
+                            <field name="move_count" widget="statinfo" string="Invoices"/>
+                        </button>
+                        <button name="action_view_costs" type="object" class="oe_stat_button" icon="fa-money"
+                                groups="construction_contracting.group_contracting_user">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value"><field name="actual_cost" widget="monetary"/></span>
+                                <span class="o_stat_text">Actual Cost</span>
+                            </div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <widget name="web_ribbon" title="Delayed" bg_color="text-bg-warning"
+                            invisible="schedule_status != 'delayed' or not active"/>
+                    <div class="oe_title">
+                        <div class="text-muted"><field name="code" readonly="1"/></div>
+                        <h1 class="d-flex">
+                            <field name="priority" widget="priority" class="me-2"/>
+                            <field name="name" placeholder="e.g. Al Noor Residential Tower"/>
+                        </h1>
+                        <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"
+                               placeholder="Tags"/>
+                    </div>
+                    <group>
+                        <group string="Parties">
+                            <field name="partner_id"/>
+                            <field name="consultant_id"/>
+                            <field name="manager_id" widget="many2one_avatar_user"/>
+                            <field name="site_engineer_id"/>
+                            <field name="member_ids" widget="many2many_avatar_user"/>
+                        </group>
+                        <group string="Schedule">
+                            <field name="project_type"/>
+                            <field name="date_contract"/>
+                            <label for="date_start" string="Duration"/>
+                            <div class="o_row">
+                                <field name="date_start" widget="daterange" options="{'end_date_field': 'date_end'}"/>
+                                <field name="date_end" invisible="1"/>
+                            </div>
+                            <field name="date_handover"/>
+                            <field name="time_progress" widget="progressbar"/>
+                            <field name="progress" widget="progressbar"/>
+                            <field name="schedule_status" widget="badge"
+                                   decoration-success="schedule_status in ('on_track', 'done')"
+                                   decoration-warning="schedule_status == 'at_risk'"
+                                   decoration-danger="schedule_status == 'delayed'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Bill of Quantities" name="boq">
+                            <field name="boq_line_ids" widget="section_and_note_one2many" mode="list"
+                                   context="{'default_project_id': id}">
+                                <list editable="bottom" limit="200">
+                                    <control>
+                                        <create name="add_line" string="Add an item"/>
+                                        <create name="add_section" string="Add a section"
+                                                context="{'default_display_type': 'line_section'}"/>
+                                        <create name="add_note" string="Add a note"
+                                                context="{'default_display_type': 'line_note'}"/>
+                                    </control>
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="display_type" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="code"/>
+                                    <field name="product_id" optional="hide"/>
+                                    <field name="name" widget="section_and_note_text"/>
+                                    <field name="cost_type" optional="show"/>
+                                    <field name="uom_id"/>
+                                    <field name="quantity"/>
+                                    <field name="unit_price"/>
+                                    <field name="amount" sum="BOQ Total"/>
+                                    <field name="unit_cost" optional="show"/>
+                                    <field name="estimated_cost" sum="Estimated Cost" optional="show"/>
+                                    <field name="margin" optional="hide"/>
+                                    <field name="executed_qty" optional="show"/>
+                                    <field name="executed_percent" widget="progressbar" optional="show"/>
+                                    <field name="variation_id" optional="hide"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer" groups="construction_contracting.group_contracting_user">
+                                <field name="boq_amount"/>
+                                <field name="estimated_cost"/>
+                                <field name="estimated_margin" widget="percentage" options="{'digits': [16, 1]}"/>
+                            </group>
+                        </page>
+                        <page string="Contract &amp; Finance" name="finance"
+                              groups="construction_contracting.group_contracting_user">
+                            <group>
+                                <group string="Contract Value">
+                                    <field name="contract_ref"/>
+                                    <field name="currency_id" invisible="1"/>
+                                    <field name="contract_amount"/>
+                                    <field name="variation_amount"/>
+                                    <field name="revised_amount" class="fw-bold"/>
+                                    <field name="tax_ids" widget="many2many_tags"/>
+                                </group>
+                                <group string="Payment Terms">
+                                    <field name="retention_percent"/>
+                                    <field name="advance_amount"/>
+                                    <field name="advance_recovery_percent"/>
+                                    <field name="defects_liability_months"/>
+                                    <field name="advance_move_id" invisible="not advance_move_id"/>
+                                    <field name="retention_move_id" invisible="not retention_move_id"/>
+                                </group>
+                                <group string="Billing">
+                                    <field name="certified_amount"/>
+                                    <field name="invoiced_amount"/>
+                                    <field name="collected_amount"/>
+                                    <field name="retention_held"/>
+                                    <field name="advance_recovered"/>
+                                </group>
+                                <group string="Job Costing">
+                                    <field name="cost_material"/>
+                                    <field name="cost_labor"/>
+                                    <field name="cost_equipment"/>
+                                    <field name="cost_subcontract"/>
+                                    <field name="cost_overhead"/>
+                                    <field name="actual_cost" class="fw-bold"/>
+                                    <field name="profit_amount" class="fw-bold"
+                                           decoration-danger="profit_amount &lt; 0"/>
+                                    <field name="budget_consumed" widget="progressbar"/>
+                                    <button name="action_view_cost_analysis" type="object" colspan="2"
+                                            string="Budget vs Actual" class="btn-link" icon="fa-bar-chart"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Site" name="site">
+                            <group>
+                                <group>
+                                    <field name="site_address"/>
+                                    <field name="city"/>
+                                    <field name="location_url" widget="url"/>
+                                </group>
+                                <group>
+                                    <field name="warehouse_id" groups="stock.group_stock_user"/>
+                                    <field name="location_id" groups="stock.group_stock_user"/>
+                                    <field name="analytic_account_id" groups="analytic.group_analytic_accounting"/>
+                                    <field name="company_id" groups="base.group_multi_company"/>
+                                    <field name="active" invisible="1"/>
+                                    <field name="color" invisible="1"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Description" name="description">
+                            <field name="description" placeholder="Scope of works, special conditions..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="contracting_project_view_pivot" model="ir.ui.view">
+        <field name="name">contracting.project.pivot</field>
+        <field name="model">contracting.project</field>
+        <field name="arch" type="xml">
+            <pivot sample="1">
+                <field name="stage_id" type="row"/>
+                <field name="revised_amount" type="measure"/>
+                <field name="boq_amount" type="measure"/>
+                <field name="estimated_cost" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="contracting_project_view_graph" model="ir.ui.view">
+        <field name="name">contracting.project.graph</field>
+        <field name="model">contracting.project</field>
+        <field name="arch" type="xml">
+            <graph type="bar" sample="1">
+                <field name="partner_id"/>
+                <field name="revised_amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="contracting_project_view_calendar" model="ir.ui.view">
+        <field name="name">contracting.project.calendar</field>
+        <field name="model">contracting.project</field>
+        <field name="arch" type="xml">
+            <calendar date_start="date_start" date_stop="date_end" color="stage_id" mode="year" quick_create="0">
+                <field name="partner_id"/>
+                <field name="manager_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="action_contracting_project" model="ir.actions.act_window">
+        <field name="name">Projects</field>
+        <field name="res_model">contracting.project</field>
+        <field name="view_mode">kanban,list,form,calendar,pivot,graph,activity</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first contracting project</p>
+            <p>Each project gets its own analytic account and site stock location, so every
+                certificate, purchase, transfer and site cost is tracked against it.</p>
+        </field>
+    </record>
+</odoo>

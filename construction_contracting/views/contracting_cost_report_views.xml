@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="contracting_cost_report_view_search" model="ir.ui.view">
+        <field name="name">contracting.cost.report.search</field>
+        <field name="model">contracting.cost.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="project_id"/>
+                <field name="partner_id"/>
+                <filter name="over_budget" string="Over Budget" domain="[('variance', '&lt;', 0)]"/>
+                <group>
+                    <filter name="group_project" string="Project" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_cost_type" string="Cost Type" context="{'group_by': 'cost_type'}"/>
+                    <filter name="group_stage" string="Stage" context="{'group_by': 'stage_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="contracting_cost_report_view_pivot" model="ir.ui.view">
+        <field name="name">contracting.cost.report.pivot</field>
+        <field name="model">contracting.cost.report</field>
+        <field name="arch" type="xml">
+            <pivot disable_linking="1">
+                <field name="project_id" type="row"/>
+                <field name="cost_type" type="col"/>
+                <field name="budget" type="measure"/>
+                <field name="actual" type="measure"/>
+                <field name="variance" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="contracting_cost_report_view_graph" model="ir.ui.view">
+        <field name="name">contracting.cost.report.graph</field>
+        <field name="model">contracting.cost.report</field>
+        <field name="arch" type="xml">
+            <graph type="bar" stacked="0">
+                <field name="cost_type"/>
+                <field name="budget" type="measure"/>
+                <field name="actual" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="contracting_cost_report_view_list" model="ir.ui.view">
+        <field name="name">contracting.cost.report.list</field>
+        <field name="model">contracting.cost.report</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="variance &lt; 0">
+                <field name="project_id"/>
+                <field name="cost_type"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="budget" sum="Total"/>
+                <field name="actual" sum="Total"/>
+                <field name="variance" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_contracting_cost_report" model="ir.actions.act_window">
+        <field name="name">Budget vs Actual</field>
+        <field name="res_model">contracting.cost.report</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No cost data yet</p>
+            <p>Budgets come from BOQ estimated costs, actuals from vendor bills, site transfers,
+                labour and equipment recorded on the project.</p>
+        </field>
+    </record>
+
+    <record id="action_contracting_analytic_lines" model="ir.actions.act_window">
+        <field name="name">Cost Lines</field>
+        <field name="res_model">account.analytic.line</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="domain">[('contracting_project_id', '!=', False), ('contracting_cost_type', '!=', False)]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <record id="account_analytic_line_view_search_contracting" model="ir.ui.view">
+        <field name="name">account.analytic.line.search.contracting</field>
+        <field name="model">account.analytic.line</field>
+        <field name="inherit_id" ref="analytic.view_account_analytic_line_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="contracting_project_id"/>
+                <filter name="group_contracting_project" string="Contracting Project"
+                        context="{'group_by': 'contracting_project_id'}"/>
+                <filter name="group_contracting_cost_type" string="Project Cost Type"
+                        context="{'group_by': 'contracting_cost_type'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="account_analytic_line_view_list_contracting" model="ir.ui.view">
+        <field name="name">account.analytic.line.list.contracting</field>
+        <field name="model">account.analytic.line</field>
+        <field name="inherit_id" ref="analytic.view_account_analytic_line_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="contracting_project_id" optional="show"/>
+                <field name="contracting_cost_type" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

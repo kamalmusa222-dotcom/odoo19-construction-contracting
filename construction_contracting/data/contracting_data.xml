@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="stage_tender" model="contracting.project.stage">
+            <field name="name">Tendering</field>
+            <field name="sequence">1</field>
+        </record>
+        <record id="stage_awarded" model="contracting.project.stage">
+            <field name="name">Awarded</field>
+            <field name="sequence">2</field>
+        </record>
+        <record id="stage_progress" model="contracting.project.stage">
+            <field name="name">In Progress</field>
+            <field name="sequence">3</field>
+        </record>
+        <record id="stage_hold" model="contracting.project.stage">
+            <field name="name">On Hold</field>
+            <field name="sequence">4</field>
+        </record>
+        <record id="stage_handover" model="contracting.project.stage">
+            <field name="name">Handover</field>
+            <field name="sequence">5</field>
+        </record>
+        <record id="stage_closed" model="contracting.project.stage">
+            <field name="name">Closed</field>
+            <field name="sequence">6</field>
+            <field name="fold" eval="True"/>
+            <field name="is_closed" eval="True"/>
+        </record>
+
+        <record id="trade_mason" model="contracting.labor.trade"><field name="name">Mason</field></record>
+        <record id="trade_carpenter" model="contracting.labor.trade"><field name="name">Carpenter</field></record>
+        <record id="trade_steel" model="contracting.labor.trade"><field name="name">Steel Fixer</field></record>
+        <record id="trade_electrician" model="contracting.labor.trade"><field name="name">Electrician</field></record>
+        <record id="trade_plumber" model="contracting.labor.trade"><field name="name">Plumber</field></record>
+        <record id="trade_painter" model="contracting.labor.trade"><field name="name">Painter</field></record>
+        <record id="trade_operator" model="contracting.labor.trade"><field name="name">Equipment Operator</field></record>
+        <record id="trade_helper" model="contracting.labor.trade"><field name="name">Helper</field></record>
+        <record id="trade_foreman" model="contracting.labor.trade"><field name="name">Foreman</field></record>
+
+        <record id="ir_cron_equipment_maintenance" model="ir.cron">
+            <field name="name">Contracting: equipment maintenance reminders</field>
+            <field name="model_id" ref="model_contracting_equipment"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_maintenance_reminder()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
+    </data>
+</odoo>
